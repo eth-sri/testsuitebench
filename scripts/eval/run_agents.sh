@@ -253,6 +253,14 @@ cleanup_batch() {
         echo "Batch container cleanup failed: ${PROGRAMBENCH_RUN_ID}" >&2
         if [ "${exit_status}" -eq 0 ]; then exit_status=1; fi
     fi
+    # Reclaim stopped containers left by older runs as well. This
+    # sweep is intentionally scoped to programbench-* names and never forces a
+    # running container, so concurrent batches and unrelated Docker workloads
+    # are preserved.
+    if ! python3 "${repo_root}/scripts/docker/cleanup_containers.py" --stopped; then
+        echo "Stopped ProgramBench container cleanup failed" >&2
+        if [ "${exit_status}" -eq 0 ]; then exit_status=1; fi
+    fi
     exit "${exit_status}"
 }
 trap cleanup_batch EXIT

@@ -165,7 +165,10 @@ elif sys.argv[1] == 'rm':
         assert process.returncode == 143, stdout + stderr
         calls = [json.loads(line) for line in (tmp_path / 'docker-calls').read_text().splitlines()]
         run_id = (tmp_path / 'run-id').read_text().strip()
-        assert all(f'label=programbench.run={run_id}' in call for call in calls if call[0] == 'ps')
+        listings = [call for call in calls if call[0] == "ps"]
+        assert any(f"label=programbench.run={run_id}" in call for call in listings)
+        assert any("status=exited" in call and "status=created" in call and "status=dead" in call
+                   for call in listings)
         assert ['rm', '-f', 'batch-container'] in calls
         status = Path(f'/proc/{worker_pid}/status')
         assert not status.exists() or 'State:\tZ' in status.read_text()
